@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0a0507" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<title>SANGUINE PROTOCOL</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23080506'/%3E%3Cpath d='M13 4h6v9h9v6h-9v9h-6v-9H4v-6h9z' fill='%23d61f2c'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+<div id="app">
+  <canvas id="game-canvas"></canvas>
+
+  <!-- post-processing overlays -->
+  <div id="vignette"></div>
+  <div id="scanlines"></div>
+  <div id="damage-flash"></div>
+  <div id="blood-flash"></div>
+  <div id="grayscale"></div>
+
+  <!-- ===================== HUD ===================== -->
+  <div id="hud" class="hidden">
+    <div id="hud-top-left">
+      <div class="vitals-label">VITALITY</div>
+      <div class="health-row">
+        <div class="health-bar-outer"><div id="health-bar" class="health-bar"></div><div class="health-ticks"></div></div>
+        <div id="health-num" class="health-num">100</div>
+      </div>
+      <div class="blood-row">
+        <span class="blood-label">BLOOD</span>
+        <div class="blood-bar-outer"><div id="blood-bar" class="blood-bar"></div></div>
+      </div>
+      <div id="dash-pips" class="dash-pips"><i class="pip ready"></i><i class="pip ready"></i></div>
+    </div>
+
+    <div id="hud-top-center">
+      <div id="timer" class="timer">00:00.0</div>
+      <div id="wave-banner" class="wave-banner hidden">
+        <span id="wave-label">WAVE 1</span><span id="wave-sub">HOSTILES INBOUND</span>
+      </div>
+      <div id="boss-wrap" class="boss-wrap hidden">
+        <div class="boss-name">THE WARDEN <span>// WARDEN OF THE OLD WORLD</span></div>
+        <div class="boss-bar-outer"><div id="boss-bar" class="boss-bar"></div></div>
+      </div>
+    </div>
+
+    <div id="hud-top-right">
+      <div class="stat"><span class="stat-k">KILLS</span><span id="kill-count" class="stat-v">0</span></div>
+      <div class="stat"><span class="stat-k">SECRETS</span><span id="secret-count" class="stat-v">0/2</span></div>
+      <div id="fps" class="fps"></div>
+    </div>
+
+    <div id="crosshair">
+      <span class="ch ch-t"></span><span class="ch ch-b"></span>
+      <span class="ch ch-l"></span><span class="ch ch-r"></span>
+      <span class="ch-dot"></span>
+      <div id="hitmarker"></div>
+    </div>
+
+    <div id="style-panel">
+      <div id="style-rank" class="style-rank">DESTRUCTIVE</div>
+      <div class="style-meter-outer"><div id="style-meter" class="style-meter"></div></div>
+      <div class="style-sub"><span id="style-points">0</span> STYLE <span id="combo-mult" class="combo">x1.0</span></div>
+    </div>
+
+    <div id="weapon-panel">
+      <div id="weapon-slot" class="weapon-slot">01</div>
+      <div class="weapon-meta">
+        <div id="weapon-name" class="weapon-name">REVOLVER</div>
+        <div id="weapon-ammo" class="weapon-ammo">∞</div>
+      </div>
+      <div class="weapon-variant" id="weapon-alt">ALT: PIERCER</div>
+    </div>
+
+    <div id="style-popups"></div>
+    <div id="game-messages"></div>
+
+    <div id="interact-prompt" class="interact-prompt hidden">
+      <span class="key">E</span><span id="interact-text">ENTER ELEVATOR</span>
+    </div>
+
+    <div id="boss-warning" class="boss-warning hidden">
+      <div class="bw-line"></div>
+      <div class="bw-text">WARDEN APPROACHING</div>
+      <div class="bw-line"></div>
+    </div>
+
+    <button id="pause-btn" class="pause-btn" aria-label="Pause">II</button>
+
+    <!-- ============ TOUCH CONTROLS ============ -->
+    <div id="touch-controls" class="touch-controls hidden">
+      <div id="joystick" class="joystick" data-action="move">
+        <div class="joystick-ring"></div>
+        <div id="joystick-stick" class="joystick-stick"></div>
+      </div>
+      <div id="look-zone" class="look-zone"></div>
+
+      <button class="touch-btn btn-fire" data-action="fire"><span class="btn-icon">◎</span><span class="btn-label">FIRE</span></button>
+      <button class="touch-btn btn-jump" data-action="jump"><span class="btn-icon">▲</span><span class="btn-label">JUMP</span></button>
+      <button class="touch-btn btn-dash" data-action="dash"><span class="btn-icon">»</span><span class="btn-label">DASH</span></button>
+      <button class="touch-btn btn-slide" data-action="slide"><span class="btn-icon">▼</span><span class="btn-label">SLIDE</span></button>
+      <button class="touch-btn btn-parry" data-action="parry"><span class="btn-icon">✊</span><span class="btn-label">PARRY</span></button>
+      <button class="touch-btn btn-weapon" data-action="weapon"><span class="btn-icon">⇄</span><span class="btn-label">WEAPON</span></button>
+      <button class="touch-btn btn-alt" data-action="alt"><span class="btn-icon">✦</span><span class="btn-label">ALT</span></button>
+    </div>
+  </div>
+
+  <!-- ===================== MAIN MENU ===================== -->
+  <div id="menu" class="overlay menu-overlay">
+    <div class="menu-bg-grid"></div>
+    <div class="menu-sigil">✠</div>
+    <div class="menu-inner">
+      <header class="title-wrap">
+        <div class="title-kicker">A BLOOD-FUELLED MOVEMENT SHOOTER</div>
+        <h1 class="game-title"><span>SANGUINE</span><span class="title-alt">PROTOCOL</span></h1>
+        <div class="title-rule"><i></i><em>HELL IS A SPEEDRUN</em><i></i></div>
+      </header>
+
+      <nav id="main-buttons" class="main-menu">
+        <button class="menu-btn primary" data-nav="play"><span class="mb-index">01</span><span class="mb-label">PLAY</span><span class="mb-sub">ENTER THE OLD WORLD</span></button>
+        <button class="menu-btn" data-nav="levels"><span class="mb-index">02</span><span class="mb-label">LEVEL SELECT</span><span class="mb-sub">LAYERS OF THE DESCENT</span></button>
+        <button class="menu-btn" data-nav="weapons"><span class="mb-index">03</span><span class="mb-label">ARSENAL</span><span class="mb-sub">TOOLS OF VIOLENCE</span></button>
+        <button class="menu-btn" data-nav="settings"><span class="mb-index">04</span><span class="mb-label">SETTINGS</span><span class="mb-sub">SYSTEM &amp; CONTROLS</span></button>
+        <button class="menu-btn" data-nav="credits"><span class="mb-index">05</span><span class="mb-label">CREDITS</span><span class="mb-sub">THE CONDEMNED</span></button>
+      </nav>
+
+      <footer class="menu-footer">
+        <div class="footer-left"><span class="rec"></span> BUILD 0.9.7 // PROLOGUE</div>
+        <div class="footer-right">LANDSCAPE &amp; HEADPHONES RECOMMENDED</div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ===================== SUB PAGES ===================== -->
+  <div id="page-levels" class="overlay page hidden">
+    <div class="page-head"><button class="back-btn" data-back>← BACK</button><h2>LEVEL SELECT</h2><span class="page-tag">DESCENT MAP</span></div>
+    <div class="layers">
+      <div class="layer-card playable" data-start-level>
+        <div class="layer-num">00</div>
+        <div class="layer-info">
+          <h3>PROLOGUE — THE OLD WORLD</h3>
+          <p>A rusted cathedral of industry. Learn to move. Learn to feed.</p>
+          <div class="layer-stats"><span id="best-rank">RANK —</span><span id="best-time">BEST --:--</span><span id="best-style">STYLE 0</span></div>
+        </div>
+        <div class="layer-side">DEPLOY <b>→</b></div>
+      </div>
+      <div class="layer-card locked"><div class="layer-num">01</div><div class="layer-info"><h3>LIMBO</h3><p>Pale spires above an endless choir.</p></div><div class="layer-side">SEALED</div></div>
+      <div class="layer-card locked"><div class="layer-num">02</div><div class="layer-info"><h3>LUST</h3><p>Blue halls built for a forgotten hunger.</p></div><div class="layer-side">SEALED</div></div>
+      <div class="layer-card locked"><div class="layer-num">03</div><div class="layer-info"><h3>GLUTTONY</h3><p>Bone gardens and breathing walls.</p></div><div class="layer-side">SEALED</div></div>
+      <div class="layer-card locked"><div class="layer-num">04</div><div class="layer-info"><h3>GREED</h3><p>Gold deserts. A throne of teeth.</p></div><div class="layer-side">SEALED</div></div>
+    </div>
+    <div class="page-note">Complete the prologue to record your rank. More layers will open when the descent continues.</div>
+  </div>
+
+  <div id="page-weapons" class="overlay page hidden">
+    <div class="page-head"><button class="back-btn" data-back>← BACK</button><h2>ARSENAL</h2><span class="page-tag">4 WEAPONS // 8 MECHANICS</span></div>
+    <div class="weapon-grid" id="weapon-grid"></div>
+    <div class="page-note">Weapons unlock as you descend. Every weapon has a secondary mode — check the ALT label in the HUD.</div>
+  </div>
+
+  <div id="page-settings" class="overlay page hidden">
+    <div class="page-head"><button class="back-btn" data-back>← BACK</button><h2>SETTINGS</h2><span class="page-tag">SYSTEM CONFIG</span></div>
+    <div class="settings-grid">
+      <section class="settings-col">
+        <h4>VIDEO</h4>
+        <label class="setting"><span>QUALITY</span><select id="set-quality"><option value="low">LOW</option><option value="medium">MEDIUM</option><option value="high">HIGH</option></select></label>
+        <label class="setting"><span>FPS LIMIT</span><select id="set-fps"><option value="0">UNCAPPED</option><option value="60">60</option><option value="30">30</option></select></label>
+        <label class="setting"><span>RENDER DISTANCE</span><input id="set-distance" type="range" min="40" max="120" step="10" /><output id="out-distance">80</output></label>
+        <label class="setting"><span>PARTICLE DENSITY</span><input id="set-particles" type="range" min="0" max="100" step="25" /><output id="out-particles">100%</output></label>
+        <label class="setting"><span>SCANLINES</span><input id="set-scanlines" type="checkbox" /><span class="checkmark"></span></label>
+        <label class="setting"><span>SHOW FPS</span><input id="set-showfps" type="checkbox" /><span class="checkmark"></span></label>
+      </section>
+      <section class="settings-col">
+        <h4>CONTROL</h4>
+        <label class="setting"><span>LOOK SENSITIVITY</span><input id="set-sensitivity" type="range" min="30" max="250" step="5" /><output id="out-sensitivity">100%</output></label>
+        <label class="setting"><span>INVERT Y</span><input id="set-inverty" type="checkbox" /><span class="checkmark"></span></label>
+        <label class="setting"><span>INVERT X</span><input id="set-invertx" type="checkbox" /><span class="checkmark"></span></label>
+        <label class="setting"><span>BUTTON SIZE</span><input id="set-buttonsize" type="range" min="70" max="140" step="5" /><output id="out-buttonsize">100%</output></label>
+        <label class="setting"><span>BUTTON OPACITY</span><input id="set-buttonopacity" type="range" min="30" max="100" step="5" /><output id="out-buttonopacity">70%</output></label>
+        <label class="setting"><span>MIRROR TOUCH LAYOUT</span><input id="set-mirror" type="checkbox" /><span class="checkmark"></span></label>
+        <div class="settings-actions">
+          <button id="edit-layout-btn" class="small-btn">EDIT BUTTON LAYOUT</button>
+          <button id="reset-layout-btn" class="small-btn ghost">RESET</button>
+        </div>
+      </section>
+      <section class="settings-col">
+        <h4>AUDIO</h4>
+        <label class="setting"><span>MASTER VOLUME</span><input id="set-volume" type="range" min="0" max="100" step="5" /><output id="out-volume">80%</output></label>
+        <label class="setting"><span>MUSIC</span><input id="set-music" type="range" min="0" max="100" step="5" /><output id="out-music">65%</output></label>
+        <label class="setting"><span>SFX</span><input id="set-sfx" type="range" min="0" max="100" step="5" /><output id="out-sfx">90%</output></label>
+        <div class="settings-note">Touch layout can be dragged directly in-game: pause → EDIT BUTTON LAYOUT. Changes save automatically.</div>
+      </section>
+    </div>
+  </div>
+
+  <div id="page-credits" class="overlay page hidden">
+    <div class="page-head"><button class="back-btn" data-back>← BACK</button><h2>CREDITS</h2><span class="page-tag">THE CONDEMNED</span></div>
+    <div class="credits-body">
+      <div class="credit-block"><h3>SANGUINE PROTOCOL</h3><p>A mobile-first movement shooter built with Three.js, WebGL and raw JavaScript. Every model, texture, sound and note is generated procedurally at runtime.</p></div>
+      <div class="credit-cols">
+        <div><h4>DESIGN / CODE</h4><ul><li>Movement &amp; collision</li><li>Weapon systems</li><li>Enemy AI</li><li>Style engine</li></ul></div>
+        <div><h4>VISUALS</h4><ul><li>Low-poly models</li><li>Procedural textures</li><li>Lighting &amp; atmosphere</li><li>Interface design</li></ul></div>
+        <div><h4>AUDIO</h4><ul><li>Procedural industrial score</li><li>Combat SFX</li><li>UI feedback</li><li>No samples used</li></ul></div>
+      </div>
+      <div class="credit-block small"><p>Inspired by the speed, aggression and creativity of classic arena shooters. This is an original work. BLOOD FEEDS THE FAST.</p><p class="dim">Built for Android browsers. Landscape. Headphones.</p></div>
+    </div>
+  </div>
+
+  <!-- ===================== PAUSE ===================== -->
+  <div id="pause" class="overlay pause-overlay hidden">
+    <div class="pause-card">
+      <div class="pause-kicker">SIMULATION SUSPENDED</div>
+      <h2>PAUSED</h2>
+      <div class="pause-stats"><span id="pause-time">00:00</span><span id="pause-kills">0 KILLS</span><span id="pause-style">0 STYLE</span></div>
+      <button class="menu-btn primary" id="resume-btn"><span class="mb-label">RESUME</span></button>
+      <button class="menu-btn" id="pause-settings-btn"><span class="mb-label">SETTINGS</span></button>
+      <button class="menu-btn" id="edit-layout-pause"><span class="mb-label">EDIT BUTTON LAYOUT</span></button>
+      <button class="menu-btn danger" id="restart-btn"><span class="mb-label">RESTART LEVEL</span></button>
+      <button class="menu-btn" id="quit-btn"><span class="mb-label">ABANDON RUN</span></button>
+    </div>
+  </div>
+
+  <!-- ===================== DEATH ===================== -->
+  <div id="death" class="overlay death-overlay hidden">
+    <div class="death-inner">
+      <div class="death-kicker">THE BLOOD RUNS COLD</div>
+      <h2>YOU DIED</h2>
+      <p class="death-taunt" id="death-taunt">MOVE FASTER.</p>
+      <div class="death-stats"><span>DEATHS <b id="death-count">1</b></span><span>KILLS <b id="death-kills">0</b></span><span>STYLE <b id="death-style">0</b></span></div>
+      <button class="menu-btn primary" id="retry-btn"><span class="mb-label">RETRY</span></button>
+      <button class="menu-btn" id="death-quit"><span class="mb-label">ABANDON RUN</span></button>
+    </div>
+  </div>
+
+  <!-- ===================== RESULTS ===================== -->
+  <div id="results" class="overlay results-overlay hidden">
+    <div class="results-card">
+      <div class="results-head"><div class="results-kicker">PROLOGUE — THE OLD WORLD</div><h2>LEVEL COMPLETE</h2><div class="results-rule"></div></div>
+      <div class="results-main">
+        <div class="grade-box"><div class="grade-label">RANK</div><div id="grade-letter" class="grade-letter">S</div><div id="grade-note" class="grade-note">SUPREME</div></div>
+        <div class="results-stats">
+          <div class="rstat"><span>TIME</span><b id="res-time">00:00.0</b></div>
+          <div class="rstat"><span>KILLS</span><b id="res-kills">0</b></div>
+          <div class="rstat"><span>ACCURACY</span><b id="res-acc">0%</b></div>
+          <div class="rstat"><span>DEATHS</span><b id="res-deaths">0</b></div>
+          <div class="rstat"><span>STYLE SCORE</span><b id="res-style">0</b></div>
+          <div class="rstat"><span>SECRETS</span><b id="res-secrets">0/2</b></div>
+        </div>
+      </div>
+      <div class="results-total"><span>TOTAL SCORE</span><b id="res-total">0</b></div>
+      <div class="results-buttons">
+        <button class="menu-btn primary" id="res-retry"><span class="mb-label">RUN AGAIN</span></button>
+        <button class="menu-btn" id="res-next"><span class="mb-label">LEVEL SELECT</span></button>
+        <button class="menu-btn" id="res-menu"><span class="mb-label">MAIN MENU</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== INTRO / TUTORIAL ===================== -->
+  <div id="intro-card" class="intro-card hidden">
+    <div class="intro-line"></div>
+    <div class="intro-kicker">LAYER 00</div>
+    <h2>THE OLD WORLD</h2>
+    <p>THE MACHINE HAS AWAKENED.<br/>FEED IT BLOOD. KEEP MOVING.</p>
+    <div class="intro-buttons">
+      <button id="intro-go" class="menu-btn primary"><span class="mb-label">BEGIN DESCENT</span></button>
+    </div>
+    <div class="intro-controls">
+      <span><b>MOVE</b> WASD / STICK</span><span><b>LOOK</b> MOUSE / DRAG</span><span><b>JUMP</b> SPACE / BUTTON</span>
+      <span><b>DASH</b> SHIFT / BUTTON</span><span><b>SLIDE</b> C / BUTTON</span><span><b>PARRY</b> F / BUTTON</span>
+      <span><b>FIRE</b> LMB / FIRE</span><span><b>ALT FIRE</b> RMB / ALT</span><span><b>SWAP</b> 1–4 / WEAPON</span>
+    </div>
+  </div>
+
+  <div id="rotate-hint" class="rotate-hint">
+    <div class="rotate-icon">⟳</div><div>ROTATE YOUR DEVICE</div><div class="rotate-sub">SANGUINE PROTOCOL IS PLAYED IN LANDSCAPE</div>
+  </div>
+
+  <div id="fade" class="fade"></div>
+  <div id="boot" class="boot">
+    <div class="boot-mark">✠</div>
+    <div class="boot-title">SANGUINE PROTOCOL</div>
+    <div class="boot-bar"><div id="boot-fill"></div></div>
+    <div id="boot-status" class="boot-status">INITIALIZING ENGINE</div>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
