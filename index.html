@@ -30,6 +30,7 @@
           <button class="text-button" id="briefing-button">MISSION BRIEFING <span>＋</span></button>
         </div>
         <div class="campaign-strip"><span class="strip-label">CAMPAIGN</span><div><strong>05</strong><small>CHAPTERS</small></div><i></i><div><strong>20</strong><small>LAYERS</small></div><i></i><div><strong>125</strong><small>STAGES</small></div></div>
+        <p class="display-requirement"><span class="req-mark"></span> FULLSCREEN MANDATORY <b>·</b> MOBILE LANDSCAPE REQUIRED</p>
       </div>
       <div class="menu-aside"><span class="aside-index">01 — 05</span><span class="aside-rule"></span><span>THE WORLD<br>IS ALREADY<br>OVER.</span></div>
       <div class="build-stamp">NOCTURNE // FIELD UNIT 07<br>BUILD 1.0.25 · EST. 199X</div>
@@ -105,6 +106,19 @@
       <div class="touch-look" id="touch-look" aria-label="Look area"></div>
     </div>
     <div class="intro-flash" id="intro-flash"></div>
+    <div class="device-gate hidden" id="device-gate" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+      <div class="gate-card">
+        <div class="gate-glyphs">
+          <div class="gate-phone" id="gate-phone"><i></i></div>
+          <div class="gate-expand hidden" id="gate-expand"><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="eyebrow gate-eyebrow"><span class="eyebrow-line"></span> DISPLAY PROTOCOL · MANDATORY</div>
+        <h2 class="gate-title" id="gate-title">FULLSCREEN REQUIRED</h2>
+        <p class="gate-copy" id="gate-copy">NOCTURNE must run in fullscreen. Enter fullscreen to continue the descent.</p>
+        <button class="primary-button gate-action" id="gate-action"><span>ENTER FULLSCREEN</span><b>↗</b></button>
+        <p class="gate-note" id="gate-note">FULLSCREEN + LANDSCAPE ENFORCED DURING PLAY</p>
+      </div>
+    </div>
   </div>
   <script type="module" src="game.js"></script>
 </body>

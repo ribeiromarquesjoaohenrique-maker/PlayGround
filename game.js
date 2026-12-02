@@ -1108,6 +1108,7 @@ function die() {
   state.running = false;
   document.exitPointerLock?.();
   setWeaponViewVisible(false);
+  disarmGate();
   setScreen('gameover-screen');
 }
 
@@ -1297,6 +1298,7 @@ function completeStage() {
   state.mobileFiring = false;
   document.exitPointerLock?.();
   setWeaponViewVisible(false);
+  disarmGate();
   const title = stageTitle();
   const final = stageIndex() === 124;
   $('clear-title').textContent = title;
@@ -1334,6 +1336,7 @@ function advance() {
   startAudio();
   spawnStage();
   if (!isCoarse) requestPointerLock();
+  armRunGate();
 }
 function beginRun() {
   state.chapter = 0;
@@ -1353,8 +1356,130 @@ function beginRun() {
   startAudio();
   spawnStage();
   if (!isCoarse) requestPointerLock();
+  armRunGate();
 }
-function requestPointerLock() { try { canvas.requestPointerLock?.(); } catch { /* not supported */ } }
+function requestPointerLock() {
+  try {
+    const request = canvas.requestPointerLock?.();
+    request?.catch?.(() => {});
+  } catch { /* not supported */ }
+}
+
+/* ------------------------- Display gate --------------------------- */
+/* Fullscreen is mandatory; touch devices must additionally be in
+   landscape. Play is paused and blocked whenever either is lost. */
+const gateEl = $('device-gate');
+const gatePhone = $('gate-phone');
+const gateExpand = $('gate-expand');
+const canFullscreen = !!(
+  (document.fullscreenEnabled || document.webkitFullscreenEnabled) &&
+  (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)
+);
+let gateArmed = false;
+let gateShown = false;
+let gateResume = false;
+let gateSyncFrame = 0;
+
+const fullscreenNow = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+const landscapeNow = () => !isCoarse || innerWidth >= innerHeight;
+
+function requestGameFullscreen() {
+  const root = document.documentElement;
+  let request = null;
+  try {
+    if (canFullscreen && !fullscreenNow()) {
+      if (root.requestFullscreen) request = root.requestFullscreen({ navigationUI: 'hide' });
+      else if (root.webkitRequestFullscreen) request = root.webkitRequestFullscreen();
+    }
+  } catch { /* permission denied */ }
+  const lockLandscape = () => {
+    if (!isCoarse) return;
+    try {
+      const lock = screen.orientation?.lock?.('landscape');
+      if (lock?.catch) lock.catch(() => {});
+    } catch { /* orientation lock unsupported */ }
+  };
+  if (request?.then) request.then(lockLandscape).catch(() => {});
+  else lockLandscape();
+}
+function gateBlocked() {
+  return gateArmed && ((canFullscreen && !fullscreenNow()) || !landscapeNow());
+}
+function renderGate() {
+  const portrait = !landscapeNow();
+  const needsFullscreen = canFullscreen && !fullscreenNow();
+  gatePhone.classList.toggle('hidden', !portrait);
+  gateExpand.classList.toggle('hidden', portrait);
+  $('gate-title').textContent = portrait ? 'ROTATE TO LANDSCAPE' : 'FULLSCREEN REQUIRED';
+  $('gate-copy').textContent = portrait
+    ? 'NOCTURNE runs in mandatory landscape. Turn your phone sideways to continue the descent.'
+    : 'The campaign is paused until fullscreen is restored. Enter fullscreen to keep playing.';
+  $('gate-action').classList.toggle('hidden', portrait && !needsFullscreen && !canFullscreen);
+  $('gate-action').querySelector('span').textContent = portrait ? 'LOCK LANDSCAPE' : 'ENTER FULLSCREEN';
+  $('gate-note').textContent = canFullscreen
+    ? 'FULLSCREEN AND LANDSCAPE ARE ENFORCED DURING PLAY'
+    : 'LANDSCAPE IS MANDATORY · FULLSCREEN IS MANAGED BY YOUR BROWSER';
+}
+function showGate() {
+  renderGate();
+  if (!gateShown && !isCoarse && state.pointerLocked) document.exitPointerLock?.();
+  gateEl.classList.remove('hidden');
+  document.body.classList.add('gate-open');
+  gateShown = true;
+}
+function hideGate() {
+  gateEl.classList.add('hidden');
+  document.body.classList.remove('gate-open');
+  gateShown = false;
+}
+function syncGate() {
+  if (!gateArmed) {
+    if (gateShown) hideGate();
+    return;
+  }
+  if (gateBlocked()) {
+    if (state.running || gateShown) {
+      if (state.running) {
+        gateResume = true;
+        pause();
+      }
+      showGate();
+    }
+    return;
+  }
+  if (gateShown) hideGate();
+  if (gateResume && state.paused) {
+    gateResume = false;
+    doResume();
+  } else if (state.running) {
+    gateResume = false;
+  }
+}
+function queueGateSync() {
+  cancelAnimationFrame(gateSyncFrame);
+  gateSyncFrame = requestAnimationFrame(syncGate);
+}
+function armRunGate() {
+  gateArmed = true;
+  gateResume = true;
+  requestGameFullscreen();
+  queueGateSync();
+}
+function disarmGate() {
+  gateArmed = false;
+  gateResume = false;
+  hideGate();
+  try { screen.orientation?.unlock?.(); } catch { /* unsupported */ }
+}
+function doResume() {
+  state.paused = false;
+  state.running = true;
+  gateResume = false;
+  setWeaponViewVisible(true);
+  setScreen('game-hud');
+  if (!isCoarse && !state.pointerLocked) requestPointerLock();
+}
+
 function pause() {
   if (!state.running || state.dead) return;
   state.paused = true;
@@ -1364,11 +1489,14 @@ function pause() {
   setScreen('pause-screen');
 }
 function resume() {
-  state.paused = false;
-  state.running = true;
-  setWeaponViewVisible(true);
-  setScreen('game-hud');
-  if (!isCoarse) requestPointerLock();
+  gateArmed = true;
+  if (!gateBlocked()) {
+    doResume();
+    return;
+  }
+  gateResume = true;
+  showGate();
+  queueGateSync();
 }
 
 /* ----------------------------- Input ------------------------------ */
@@ -1384,8 +1512,20 @@ function openMenu() {
   state.mobileMove.y = 0;
   document.exitPointerLock?.();
   setWeaponViewVisible(false);
+  disarmGate();
   setScreen('menu-screen');
 }
+$('gate-action').addEventListener('click', () => {
+  gateResume = gateResume || state.paused;
+  requestGameFullscreen();
+  queueGateSync();
+});
+for (const gateEvent of ['fullscreenchange', 'webkitfullscreenchange']) {
+  document.addEventListener(gateEvent, queueGateSync);
+}
+document.addEventListener('orientationchange', queueGateSync);
+addEventListener('resize', queueGateSync, { passive: true });
+try { screen.orientation?.addEventListener?.('change', queueGateSync); } catch { /* unsupported */ }
 $('next-button').addEventListener('click', advance);
 $('ending-replay').addEventListener('click', beginRun);
 $('ending-menu').addEventListener('click', openMenu);
