@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090c" />
+  <title>NOCTURNE // The Last Signal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="game"></canvas>
+    <div class="scanlines"></div>
+    <div class="vignette"></div>
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">N</span><span>NOCTURNE<span class="brand-slash">//</span></span></div>
+      <div class="top-right"><span class="signal-dot"></span><span id="signal-label">SIGNAL ACQUIRED</span><span class="top-divider"></span><button class="sound-toggle" id="sound-toggle" aria-label="Toggle sound">♫ <span>SOUND ON</span></button></div>
+    </header>
+
+    <section class="screen menu-screen" id="menu-screen">
+      <div class="menu-content">
+        <div class="eyebrow"><span class="eyebrow-line"></span> A DESCENT INTO THE MACHINE <span class="eyebrow-line"></span></div>
+        <h1>THE LAST<br><span class="title-outline">SIGNAL</span></h1>
+        <p class="hero-copy">Heaven went quiet. Hell kept the lights on.<br>You're the last thing still moving.</p>
+        <div class="menu-actions">
+          <button class="primary-button" id="start-button"><span>BEGIN DESCENT</span><b>↗</b></button>
+          <button class="text-button" id="briefing-button">MISSION BRIEFING <span>＋</span></button>
+        </div>
+        <div class="campaign-strip"><span class="strip-label">CAMPAIGN</span><div><strong>05</strong><small>CHAPTERS</small></div><i></i><div><strong>20</strong><small>LAYERS</small></div><i></i><div><strong>125</strong><small>STAGES</small></div></div>
+      </div>
+      <div class="menu-aside"><span class="aside-index">01 — 05</span><span class="aside-rule"></span><span>THE WORLD<br>IS ALREADY<br>OVER.</span></div>
+      <div class="build-stamp">NOCTURNE // FIELD UNIT 07<br>BUILD 1.0.25 · EST. 199X</div>
+    </section>
+
+    <section class="screen briefing-screen hidden" id="briefing-screen">
+      <div class="briefing-card">
+        <button class="close-button" id="close-briefing">×</button>
+        <div class="eyebrow"><span class="eyebrow-line"></span> INCOMING TRANSMISSION</div>
+        <h2>AFTER THE<br><span>LAST LIGHT.</span></h2>
+        <p>When the sun blinked out, the Choir descended. Their saints rewired the underworld into a furnace, feeding on the last human memories they could find.</p>
+        <p>You are <b>UNIT 07</b>, a war machine built to end wars. Your fuel is blood. Your orders are obsolete. The signal below is not.</p>
+        <div class="briefing-quote">“If anything is still singing down there, make it stop.”<small>— FINAL COMMAND, 03:17 UTC</small></div>
+        <button class="primary-button" id="briefing-start"><span>UNDERSTOOD</span><b>↗</b></button>
+      </div>
+    </section>
+
+    <section class="screen game-hud hidden" id="game-hud">
+      <div class="mission-info"><span id="chapter-name">CHAPTER I</span><b id="stage-name">THE ASHEN GATE</b><span id="stage-counter">STAGE 01 / 125</span></div>
+      <div class="objective"><span class="objective-dot"></span><span id="objective-text">ELIMINATE ALL HOSTILES</span></div>
+      <div class="hud-bottom">
+        <div class="status-block health-block"><span>VITALS</span><div class="meter"><i id="health-fill"></i></div><strong id="health-value">100</strong></div>
+        <div class="status-block style-block"><span>STYLE</span><strong id="style-rank">D</strong><small id="style-label">DETERMINED</small></div>
+        <div class="weapon-block"><span id="weapon-name">SERVICE REVOLVER</span><strong id="ammo-value">06 <i>/ ∞</i></strong><small>1 / 2 / 3 TO SWITCH</small></div>
+      </div>
+      <div class="crosshair"><i></i><i></i><i></i><i></i><b></b></div>
+      <div class="hitmarker" id="hitmarker">×</div>
+      <div class="toast" id="toast"></div>
+      <div class="boss-bar hidden" id="boss-bar"><div><span id="boss-title">THE WARDEN</span><small>CHOIR ENFORCER</small></div><div class="boss-meter"><i id="boss-fill"></i></div></div>
+      <div class="pause-hint">ESC · PAUSE</div>
+    </section>
+
+    <section class="screen pause-screen hidden" id="pause-screen">
+      <div class="pause-card"><div class="eyebrow"><span class="eyebrow-line"></span> DESCENT PAUSED</div><h2>TAKE A<br><span>BREATH.</span></h2><p>The underworld can wait. It won't, but it can.</p><button class="primary-button" id="resume-button"><span>BACK TO IT</span><b>↗</b></button><button class="text-button" id="menu-button">ABANDON RUN <span>↗</span></button></div>
+    </section>
+
+    <section class="screen clear-screen hidden" id="clear-screen">
+      <div class="clear-card"><div class="eyebrow"><span class="eyebrow-line"></span> AREA SECURED</div><div class="clear-kicker">STAGE COMPLETE</div><h2 id="clear-title">THE ASHEN GATE</h2><p id="clear-flavor">The signal grows louder below.</p><div class="clear-stats"><div><small>TIME</small><b id="clear-time">00:00</b></div><div><small>HOSTILES</small><b id="clear-kills">00</b></div><div><small>STYLE</small><b id="clear-rank">D</b></div></div><button class="primary-button" id="next-button"><span>DESCEND DEEPER</span><b>↗</b></button><button class="text-button" id="clear-menu">RETURN TO TITLE <span>↗</span></button></div>
+    </section>
+
+    <section class="screen gameover-screen hidden" id="gameover-screen">
+      <div class="pause-card"><div class="eyebrow"><span class="eyebrow-line"></span> SIGNAL LOST</div><h2>YOU WENT<br><span>QUIET.</span></h2><p>The machine can be rebuilt. The mission remains.</p><button class="primary-button" id="retry-button"><span>REBOOT UNIT</span><b>↗</b></button><button class="text-button" id="death-menu">RETURN TO TITLE <span>↗</span></button></div>
+    </section>
+
+    <section class="screen ending-screen hidden" id="ending-screen">
+      <div class="ending-card">
+        <div class="eyebrow"><span class="eyebrow-line"></span> FINAL TRANSMISSION · UNIT 07</div>
+        <div class="ending-kicker">THE LAST<br><span>LIGHT.</span></div>
+        <p class="ending-copy">The Choir is silent. The furnace dims. For the first time since the sun went dark, the signal is clear.</p>
+        <blockquote>“Unit 07… is anyone there?”<small>— UNKNOWN VOICE, 03:18 UTC</small></blockquote>
+        <p class="ending-note">You were built to end the war. You stayed to answer.</p>
+        <button class="primary-button" id="ending-replay"><span>BEGIN AGAIN</span><b>↗</b></button>
+        <button class="text-button" id="ending-menu">RETURN TO TITLE <span>↗</span></button>
+      </div>
+      <div class="ending-mark">07<span> / THE SIGNAL LIVES</span></div>
+    </section>
+
+    <div class="mobile-controls hidden" id="mobile-controls"><div class="move-pad"><button data-move="forward">▲</button><div><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div></div><div class="action-pad"><button id="mobile-dash">DASH</button><button id="mobile-fire">FIRE</button><button id="mobile-jump">JUMP</button></div><div id="touch-look"></div></div>
+    <div class="intro-flash" id="intro-flash"></div>
+  </div>
+  <script type="module" src="game.js"></script>
+</body>
+</html>
