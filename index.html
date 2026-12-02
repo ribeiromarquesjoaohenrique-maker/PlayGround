@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#09090c" />
   <title>NOCTURNE // The Last Signal</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2309090c'/%3E%3Crect x='4' y='4' width='24' height='24' fill='none' stroke='%23f05148' stroke-width='2'/%3E%3Ctext x='16' y='23' font-family='monospace' font-size='18' font-weight='bold' fill='%23f05148' text-anchor='middle'%3EN%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
@@ -16,7 +17,7 @@
     <div class="vignette"></div>
     <header class="topbar">
       <div class="brand"><span class="brand-mark">N</span><span>NOCTURNE<span class="brand-slash">//</span></span></div>
-      <div class="top-right"><span class="signal-dot"></span><span id="signal-label">SIGNAL ACQUIRED</span><span class="top-divider"></span><button class="sound-toggle" id="sound-toggle" aria-label="Toggle sound">♫ <span>SOUND ON</span></button></div>
+      <div class="top-right"><span class="signal-dot"></span><span id="signal-label">SIGNAL ACQUIRED</span><span class="top-divider"></span><button class="sound-toggle" id="sound-toggle" aria-label="Toggle sound">♫ <span>SOUND ON</span></button><button class="pause-toggle" id="pause-toggle" aria-label="Pause game">❚❚</button></div>
     </header>
 
     <section class="screen menu-screen" id="menu-screen">
@@ -86,7 +87,23 @@
       <div class="ending-mark">07<span> / THE SIGNAL LIVES</span></div>
     </section>
 
-    <div class="mobile-controls hidden" id="mobile-controls"><div class="move-pad"><button data-move="forward">▲</button><div><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div></div><div class="action-pad"><button id="mobile-dash">DASH</button><button id="mobile-fire">FIRE</button><button id="mobile-jump">JUMP</button></div><div id="touch-look"></div></div>
+    <div class="damage-flash" id="damage-flash"></div>
+    <div class="mobile-controls hidden" id="mobile-controls">
+      <div class="joystick" id="joystick" aria-label="Analog movement joystick">
+        <div class="joystick-base" id="joystick-base">
+          <i class="joy-tick n"></i><i class="joy-tick e"></i><i class="joy-tick s"></i><i class="joy-tick w"></i>
+          <div class="joystick-knob" id="joystick-knob"></div>
+        </div>
+        <span class="joystick-label">MOVE</span>
+      </div>
+      <div class="action-pad">
+        <button id="mobile-swap" aria-label="Switch weapon">SWAP</button>
+        <button id="mobile-dash" aria-label="Dash">DASH</button>
+        <button id="mobile-jump" aria-label="Jump">JUMP</button>
+        <button id="mobile-fire" aria-label="Fire">FIRE</button>
+      </div>
+      <div class="touch-look" id="touch-look" aria-label="Look area"></div>
+    </div>
     <div class="intro-flash" id="intro-flash"></div>
   </div>
   <script type="module" src="game.js"></script>
